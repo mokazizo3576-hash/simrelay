@@ -103,14 +103,16 @@ function qrPath(text) {
   return { size, path };
 }
 
-export function createApp({ store, trustProxy = false, log = console }) {
+export function createApp({ store, trustProxy = false, clientIpHeader, log = console }) {
   const failures = new FailureLimiter({ now: store.now });
   const startedAt = store.now();
   let openPolls = 0;
   let checks = 0;
 
-  const clientIp = (req) =>
-    (trustProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
+  // Some hosts name the visitor in a header of their own, and end X-Forwarded-For with one of their own servers.
+  const forwardedFor = (req) =>
+    clientIpHeader ? req.headers[clientIpHeader] : req.headers['x-forwarded-for']?.split(',').at(-1);
+  const clientIp = (req) => (trustProxy && forwardedFor(req)?.trim()) || req.socket.remoteAddress;
   const isHttps = (req) => trustProxy && req.headers['x-forwarded-proto'] === 'https';
 
   /** Runs a secret check and blocks an address after repeated wrong guesses. */

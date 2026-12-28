@@ -123,6 +123,15 @@ test('easy passwords are refused', async () => {
   assert.equal((await change('my very own password')).status, 200);
 });
 
+test('a host can name the header that holds the visitor address', async () => {
+  const on = await listen({ trustProxy: true, clientIpHeader: 'x-real-ip' });
+  const guess = (n) =>
+    call('POST', '/dash/login', { password: 'no' }, { on, ip: `192.0.2.${n}`, headers: { 'x-real-ip': '203.0.113.9' } });
+  const answers = [];
+  for (let n = 1; n <= 11; n++) answers.push((await guess(n)).status);
+  assert.deepEqual(answers, [...Array(10).fill(401), 429]);
+});
+
 test('guesses from one IPv6 network count together, and do not block the owner', async () => {
   const guess = (n) => call('POST', '/dash/login', { password: 'no' }, { ip: `2001:db8:1:2:${n.toString(16)}::1` });
   const answers = [];
