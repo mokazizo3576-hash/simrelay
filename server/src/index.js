@@ -21,7 +21,11 @@ if (!store.hasPassword()) {
 store.tidy();
 const tidying = setInterval(() => store.tidy(), 30_000);
 
-const server = createApp({ store, trustProxy: process.env.TRUST_PROXY === '1' });
+const server = createApp({
+  store,
+  trustProxy: process.env.TRUST_PROXY === '1',
+  clientIpHeader: process.env.CLIENT_IP_HEADER?.toLowerCase(),
+});
 server.listen(port, () => console.log(`SimRelay is running on port ${port}`));
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
